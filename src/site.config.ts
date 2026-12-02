@@ -26,4 +26,15 @@ export const site = {
 
   // The photo is picked up automatically from src/assets/photo.(jpg|png|webp).
   photoAlt: "Jalen Chen",
+
+  // The business card at /card (the NFC tag's link) and its "Save contact" file.
+  card: {
+    headline: "Computer Science @ Stony Brook University",
+    subline: "Founder & lead developer, ubg Studio",
+    // What lands in someone's contacts app:
+    org: "Stony Brook University",
+    title: "Computer Science student",
+    // Optional. Leave empty to keep your number off the card.
+    phone: "",
+  },
 };
