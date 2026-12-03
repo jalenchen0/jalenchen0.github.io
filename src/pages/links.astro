@@ -1,0 +1,48 @@
+---
+// A link-in-bio page: https://jalenchen.me/links
+import Bare from "../layouts/Bare.astro";
+import { site } from "../site.config";
+import { getPosts, MIN_POSTS } from "../lib/content";
+
+const hasWriting = (await getPosts()).length >= MIN_POSTS;
+
+const links = [
+  { href: "/", label: "website", detail: "projects & about", internal: true },
+  site.resume && { href: site.resume, label: "resume", detail: "pdf" },
+  { href: site.github, label: "github", detail: "@jalenchen0" },
+  site.linkedin && { href: site.linkedin, label: "linkedin", detail: "connect" },
+  hasWriting && { href: "/writing/", label: "writing", detail: "notes & guides", internal: true },
+  site.email && { href: `mailto:${site.email}`, label: "email", detail: site.email },
+  { href: "/jalen-chen.vcf", label: "save contact", detail: "vcard", internal: true },
+].filter((l): l is { href: string; label: string; detail: string; internal?: boolean } => Boolean(l));
+---
+
+<Bare title={`${site.name} — links`} description={`Links for ${site.name}: ${site.card.headline}.`}>
+  <main class="links-page">
+    <header class="links-head has-grid">
+      <div class="grid-layer grid-layer--center" aria-hidden="true"></div>
+      <div class="links-head-inner bi">
+        <svg class="links-hub" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
+          <circle cx="32" cy="32" r="30"></circle>
+          <text x="32" y="37" text-anchor="middle">JC</text>
+        </svg>
+        <h1 class="links-name">{site.name}</h1>
+        <p class="links-headline">{site.card.headline}</p>
+        {site.card.subline && <p class="links-sub">{site.card.subline}</p>}
+      </div>
+    </header>
+
+    <nav class="links-list" aria-label="Links">
+      {links.map((l, i) => (
+        <a class="link-row bi" href={l.href} style={`animation-delay:${(0.1 + i * 0.05).toFixed(2)}s`}>
+          <span class="link-index" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+          <span class="link-label">{l.label}</span>
+          <span class="link-detail">{l.detail}</span>
+          <span class="link-arrow" aria-hidden="true">{l.internal ? "→" : "↗"}</span>
+        </a>
+      ))}
+    </nav>
+
+    <footer class="links-foot label">jalenchen.me/links</footer>
+  </main>
+</Bare>
