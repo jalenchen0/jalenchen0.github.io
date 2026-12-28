@@ -11,7 +11,7 @@ Reference mockups: Option C (light) and Option C (dark) on the design canvas.
 1. **Only black, white and gray.** No accent color, no gradients, no glass effects, no emoji.
 2. **The grid is decoration, used sparingly.** It appears in four places: behind the hero graph, in the corner of each work card, behind figures inside posts, and at the bottom of the footer. It always fades out, and it never sits at full strength behind body text.
 3. **The graph is the signature.** The hero diagram is built from the real projects and the real connections between them. Every node on the graph has a matching card below it.
-4. **Motion is one idea.** Things blur into focus once, when they appear. Nothing loops. All motion turns off when the visitor's device asks for reduced motion.
+4. **Motion is one idea.** Things blur into focus once, when they appear. Nothing loops. The cursor is the one thing that keeps responding. All motion turns off when the visitor's device asks for reduced motion.
 5. **Content beats chrome.** Cut a decorative detail before you cut a project description.
 
 ---
@@ -245,7 +245,7 @@ Current node positions in viewBox units:
 
 ## 7. Motion
 
-All motion lives in CSS. The global level is set by a class on `<html>`: `motion-subtle` (default) or `motion-strong` (for testing only).
+All motion lives in CSS, except the cursor (below). The global level is set by a class on `<html>`: `motion-subtle` (default) or `motion-strong` (for testing only).
 
 ```css
 .motion-subtle { --b: 6px;  --t: -24px; }
@@ -288,6 +288,17 @@ text-shadow: -10px 0 6px rgba(var(--paper-rgb), .35), -22px 0 12px rgba(var(--pa
 ```
 
 Never blur body text after it has appeared. Never loop an animation.
+
+### Cursor
+
+Mouse users only (`hover: hover` and `pointer: fine`). Lives in `src/components/Cursor.astro`.
+
+- **Dot:** a 12px ink circle with a thin paper outline, set as a CSS `cursor` image so it never lags. It has a light and a dark version in `public/cursor/`.
+- **Ring:** a 34px, 1.25px circle that trails the dot and stretches slightly in the direction of travel. It uses `mix-blend-mode: difference`, so it is black on paper and white on ink.
+- **Over links:** the ring grows to 46px and gains four ticks, like a plotting target. On press it tightens.
+- **Smear:** a blurred streak behind the dot, on fast moves only.
+- **Spotlight:** grid layers darken within 170px of the cursor (`alpha × 3.2`). Areas without a grid stay blank.
+- The script stops drawing when the cursor is still. Reduced motion keeps the dot and drops everything else.
 
 ---
 

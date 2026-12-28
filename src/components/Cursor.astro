@@ -1,0 +1,230 @@
+---
+// Custom cursor. design.md §7, Cursor.
+//
+// - The dot is a real CSS cursor image, so it never lags behind the mouse.
+// - The ring, the motion smear and the graph-paper spotlight are drawn by the script.
+//
+// Mouse users only. Touch screens never see it; "reduce motion" keeps just the dot.
+// To remove all of it, delete <Cursor /> from the two layouts.
+---
+
+<div class="cursor-smear" aria-hidden="true"></div>
+<div class="cursor-ring" aria-hidden="true"><i class="cursor-ring-line"></i><i class="cursor-ring-ticks"></i></div>
+
+<script>
+  const root = document.documentElement;
+  const ring = document.querySelector<HTMLElement>(".cursor-ring")!;
+  const line = document.querySelector<HTMLElement>(".cursor-ring-line")!;
+  const smear = document.querySelector<HTMLElement>(".cursor-smear")!;
+
+  const RING_SPEED = 16; // higher = the ring sticks closer to the dot
+  const SMEAR_SPEED = 34; // higher = shorter smear
+  const SPOT_RADIUS = 170; // px; keep in step with the mask in the styles below
+
+  const mouse = matchMedia("(hover: hover) and (pointer: fine) and (forced-colors: none)");
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  let on = false;
+  const setMode = () => {
+    on = mouse.matches && !calm.matches;
+    root.classList.toggle("cursor-fx", on);
+    if (!on) root.classList.remove("cursor-seen");
+  };
+  mouse.addEventListener("change", setMode);
+  calm.addEventListener("change", setMode);
+  setMode();
+
+  // A brighter copy of every grid layer, lined up with the original and only visible near the cursor.
+  const spots = [...document.querySelectorAll<HTMLElement>(".grid-layer")].map((layer) => {
+    const spot = document.createElement("div");
+    spot.className = "grid-layer grid-spot";
+    spot.setAttribute("aria-hidden", "true");
+    layer.after(spot);
+    return spot;
+  });
+
+  type Point = { x: number; y: number };
+  const target: Point = { x: 0, y: 0 };
+  const ringAt: Point = { x: 0, y: 0 };
+  const tailAt: Point = { x: 0, y: 0 };
+  let frame = 0;
+  let last = 0;
+
+  // Same feel at 60 Hz and 144 Hz.
+  const follow = (p: Point, speed: number, dt: number) => {
+    const k = 1 - Math.exp(-speed * dt);
+    p.x += (target.x - p.x) * k;
+    p.y += (target.y - p.y) * k;
+    return Math.hypot(target.x - p.x, target.y - p.y);
+  };
+
+  const draw = (now: number) => {
+    const dt = Math.min(now - last, 50) / 1000;
+    last = now;
+
+    // Ring: trails the dot and stretches in the direction it's moving.
+    const lag = follow(ringAt, RING_SPEED, dt);
+    const stretch = Math.min(lag / 220, 0.35);
+    const angle = Math.atan2(target.y - ringAt.y, target.x - ringAt.x);
+    ring.style.transform = `translate(${ringAt.x}px, ${ringAt.y}px)`;
+    line.style.transform = `rotate(${angle}rad) scale(${1 + stretch}, ${1 - stretch * 0.6})`;
+
+    // Smear: a blurred streak behind the dot, only when it's moving fast.
+    const tail = follow(tailAt, SMEAR_SPEED, dt);
+    const tailAngle = Math.atan2(target.y - tailAt.y, target.x - tailAt.x);
+    smear.style.opacity = String(Math.min(Math.max(tail - 12, 0) / 80, 0.7));
+    smear.style.transform = `translate(${target.x}px, ${target.y}px) rotate(${tailAngle}rad) scaleX(${Math.min(tail, 200) / 100})`;
+
+    // Spotlight on the graph paper.
+    const boxes = spots.map((spot) => spot.getBoundingClientRect());
+    spots.forEach((spot, i) => {
+      const x = ringAt.x - boxes[i].left;
+      const y = ringAt.y - boxes[i].top;
+      const near = x > -SPOT_RADIUS && y > -SPOT_RADIUS && x < boxes[i].width + SPOT_RADIUS && y < boxes[i].height + SPOT_RADIUS;
+      spot.classList.toggle("is-near", near);
+      if (near) {
+        spot.style.setProperty("--x", `${x}px`);
+        spot.style.setProperty("--y", `${y}px`);
+      }
+    });
+
+    // Stop drawing once everything has caught up.
+    frame = lag > 0.1 || tail > 0.1 ? requestAnimationFrame(draw) : 0;
+  };
+  const wake = () => {
+    if (frame || !root.classList.contains("cursor-seen")) return;
+    last = performance.now();
+    frame = requestAnimationFrame(draw);
+  };
+
+  addEventListener(
+    "pointermove",
+    (e) => {
+      if (!on || e.pointerType === "touch") return;
+      target.x = e.clientX;
+      target.y = e.clientY;
+      if (!root.classList.contains("cursor-seen")) {
+        // First sighting, or back from outside the window: appear in place instead of flying in.
+        Object.assign(ringAt, target);
+        Object.assign(tailAt, target);
+        root.classList.add("cursor-seen");
+      }
+      wake();
+    },
+    { passive: true },
+  );
+  addEventListener("scroll", wake, { passive: true });
+
+  document.addEventListener("pointerover", (e) => {
+    const link = (e.target as Element).closest?.("a, button, summary");
+    ring.classList.toggle("is-link", Boolean(link));
+  });
+  addEventListener("pointerdown", (e) => ring.classList.toggle("is-down", e.pointerType !== "touch"));
+  addEventListener("pointerup", () => ring.classList.remove("is-down"));
+  addEventListener("pointercancel", () => ring.classList.remove("is-down"));
+  root.addEventListener("pointerleave", () => root.classList.remove("cursor-seen"));
+</script>
+
+<style is:global>
+  .cursor-ring,
+  .cursor-smear {
+    display: none;
+  }
+  .grid-spot {
+    opacity: 0;
+    --gc: rgba(var(--grid-rgb), calc(var(--grid-alpha) * 3.2));
+    -webkit-mask-image: radial-gradient(circle 170px at var(--x, -999px) var(--y, -999px), #000, transparent);
+    mask-image: radial-gradient(circle 170px at var(--x, -999px) var(--y, -999px), #000, transparent);
+    transition: opacity 0.35s;
+  }
+  .cursor-seen .grid-spot.is-near {
+    opacity: 1;
+  }
+
+  @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+    html {
+      cursor: url("/cursor/dot-light.png") 16 16, auto;
+      cursor: image-set(url("/cursor/dot-light.png") 1x, url("/cursor/dot-light@2x.png") 2x) 16 16, auto;
+    }
+    @media (prefers-color-scheme: dark) {
+      html {
+        cursor: url("/cursor/dot-dark.png") 16 16, auto;
+        cursor: image-set(url("/cursor/dot-dark.png") 1x, url("/cursor/dot-dark@2x.png") 2x) 16 16, auto;
+      }
+    }
+    /* With the ring on, links are marked by the ring instead of the hand pointer. */
+    .cursor-fx * {
+      cursor: inherit !important;
+    }
+
+    .cursor-fx .cursor-ring,
+    .cursor-fx .cursor-smear {
+      display: block;
+      position: fixed;
+      z-index: 100;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      /* White + difference = black on paper, white on ink, in both themes. */
+      mix-blend-mode: difference;
+    }
+    .cursor-ring {
+      width: 0;
+      height: 0;
+      opacity: 0;
+      transition: opacity 0.25s;
+      will-change: transform;
+    }
+    .cursor-seen .cursor-ring {
+      opacity: 1;
+    }
+    .cursor-ring i {
+      position: absolute;
+      inset: -17px;
+      transition: inset 0.25s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.2s;
+    }
+    .cursor-ring-line {
+      border: 1.25px solid #fff;
+      border-radius: 50%;
+    }
+    /* Four ticks turn the ring into a plotting target over anything clickable. */
+    .cursor-ring-ticks {
+      opacity: 0;
+      background: linear-gradient(#fff, #fff) 0 50% / 9px 1.25px, linear-gradient(#fff, #fff) 100% 50% / 9px 1.25px,
+        linear-gradient(#fff, #fff) 50% 0 / 1.25px 9px, linear-gradient(#fff, #fff) 50% 100% / 1.25px 9px;
+      background-repeat: no-repeat;
+    }
+    .cursor-ring.is-link .cursor-ring-line {
+      inset: -23px;
+    }
+    .cursor-ring.is-link .cursor-ring-ticks {
+      inset: -28px;
+      opacity: 1;
+    }
+    .cursor-ring.is-down .cursor-ring-line {
+      inset: -12px;
+    }
+    .cursor-ring.is-down .cursor-ring-ticks {
+      inset: -17px;
+    }
+
+    .cursor-smear {
+      width: 100px;
+      height: 10px;
+      margin: -5px 0 0 -100px;
+      border-radius: 5px;
+      background: linear-gradient(90deg, transparent, #fff);
+      filter: blur(2px);
+      opacity: 0;
+      transform-origin: 100% 50%;
+      will-change: transform, opacity;
+    }
+  }
+
+  @media print {
+    .cursor-ring,
+    .cursor-smear,
+    .grid-spot {
+      display: none !important;
+    }
+  }
+</style>

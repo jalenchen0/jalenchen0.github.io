@@ -5,6 +5,7 @@ import "@fontsource/geist/600.css";
 import "@fontsource/geist-mono/400.css";
 import "../styles/global.css";
 import "../styles/standalone.css";
+import Cursor from "../components/Cursor.astro";
 import { site } from "../site.config";
 
 interface Props {
@@ -36,5 +37,6 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
   </head>
   <body class="standalone">
     <slot />
+    <Cursor />
   </body>
 </html>
