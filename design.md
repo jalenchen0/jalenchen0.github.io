@@ -293,7 +293,7 @@ Never blur body text after it has appeared. Never loop an animation.
 
 Mouse users only (`hover: hover` and `pointer: fine`). Lives in `src/components/Cursor.astro`.
 
-- **Dot:** a 12px ink circle with a thin paper outline, set as a CSS `cursor` image so it never lags. It has a light and a dark version in `public/cursor/`.
+- **Dot:** a 12px ink circle with a thin paper outline, set as a CSS `cursor` image so it never lags. It has a light and a dark version in `public/cursor/`, cropped tight to the circle (14px): Chrome falls back to the arrow wherever the image would cross the page edge.
 - **Ring:** a 34px, 1.25px circle that trails the dot and stretches slightly in the direction of travel. It uses `mix-blend-mode: difference`, so it is black on paper and white on ink.
 - **Over links:** the ring grows to 46px and gains four ticks, like a plotting target. On press it tightens.
 - **Smear:** a blurred streak behind the dot, on fast moves only.
