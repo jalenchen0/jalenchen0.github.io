@@ -53,6 +53,10 @@ Each file in `src/content/projects/` is a node on the hero graph, and (unless `c
 - `links` draw dashed edges between projects.
 - **Give a project its own page** by writing a body under its frontmatter. Its card and graph node then link to `/projects/<id>/`. Without a body, the node jumps to the card.
 
+## Cursor
+
+The dot, ring and grid spotlight are all in `src/components/Cursor.astro` (speeds are constants at the top of the script). To remove them, delete `<Cursor />` from `src/layouts/Base.astro` and `src/layouts/Bare.astro`.
+
 ## Deploying (GitHub Pages)
 
 `.github/workflows/deploy.yml` builds and publishes on every push to `main`.
